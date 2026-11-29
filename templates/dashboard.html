@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard — {{ today }}</h1>
+<p class="muted">Daily sales summary for today.</p>
+<div class="cards">
+  <div class="card"><h2>Today's Sales</h2><p class="big">Rs {{ "%.2f"|format(today_total) }}</p></div>
+  <div class="card"><h2>Bills Today</h2><p class="big">{{ today_bills }}</p></div>
+  <div class="card"><h2>Low-Stock Items</h2><p class="big">{{ low_stock|length }}</p><p class="muted">Stock ≤ {{ threshold }}</p></div>
+</div>
+
+<h2>Top Products Today</h2>
+{% if top_products %}
+<table>
+  <tr><th>Product</th><th>Qty Sold</th><th>Amount (Rs)</th></tr>
+  {% for p in top_products %}
+  <tr><td>{{ p.product_name }}</td><td>{{ p.qty }}</td><td>{{ "%.2f"|format(p.amount) }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted">No sales yet today. Make a sale from <a href="{{ url_for('pos') }}">POS Billing</a>.</p>
+{% endif %}
+
+<h2>Low-Stock Alerts</h2>
+{% if low_stock %}
+<table>
+  <tr><th>Product</th><th>Barcode</th><th>Stock</th></tr>
+  {% for p in low_stock %}
+  <tr class="low"><td>{{ p.name }}</td><td>{{ p.barcode }}</td><td>{{ p.stock_qty }}</td></tr>
+  {% endfor %}
+</table>
+<p><a href="{{ url_for('low_stock') }}">View all low-stock items →</a></p>
+{% else %}
+<p class="muted">No low-stock items. 🎉</p>
+{% endif %}
+
+<h2>Recent Bills</h2>
+{% if recent_sales %}
+<table>
+  <tr><th>Bill No.</th><th>Date / Time</th><th>Total (Rs)</th><th></th></tr>
+  {% for s in recent_sales %}
+  <tr><td>{{ s.bill_no }}</td><td>{{ s.created_at }}</td><td>{{ "%.2f"|format(s.total) }}</td><td><a href="{{ url_for('bill_detail', sale_id=s.id) }}">View</a></td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted">No bills yet.</p>
+{% endif %}
+{% endblock %}

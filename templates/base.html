@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kiryana POS{% endblock %} — Kiryana POS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('dashboard') }}">🛒 Kiryana POS <span>Multan</span></a>
+  <nav>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('pos') }}">POS Billing</a>
+    <a href="{{ url_for('inventory') }}">Inventory</a>
+    <a href="{{ url_for('sales') }}">Sales History</a>
+    <a href="{{ url_for('low_stock') }}">Low Stock</a>
+  </nav>
+</header>
+<main class="container">
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">Kiryana POS &amp; Inventory — demo store, Multan, Pakistan. Prices in Pakistani Rupees (Rs).</footer>
+</body>
+</html>

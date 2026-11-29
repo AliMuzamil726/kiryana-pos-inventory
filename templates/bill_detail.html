@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Bill {{ sale.bill_no }}{% endblock %}
+{% block content %}
+<h1>Bill {{ sale.bill_no }}</h1>
+<p class="muted">{{ sale.created_at }}</p>
+<table>
+  <tr><th>Item</th><th>Qty</th><th>Unit Price (Rs)</th><th>Line Total (Rs)</th></tr>
+  {% for i in items %}
+  <tr><td>{{ i.product_name }}</td><td>{{ i.qty }}</td><td>{{ "%.2f"|format(i.unit_price) }}</td><td>{{ "%.2f"|format(i.line_total) }}</td></tr>
+  {% endfor %}
+</table>
+<div class="totals">
+  <p>Subtotal: Rs {{ "%.2f"|format(sale.subtotal) }}</p>
+  <p>Discount: Rs {{ "%.2f"|format(sale.discount) }}</p>
+  <p><strong>Total: Rs {{ "%.2f"|format(sale.total) }}</strong></p>
+  <p>Cash Received: Rs {{ "%.2f"|format(sale.cash_received) }}</p>
+  <p>Change: Rs {{ "%.2f"|format(sale.change_amount) }}</p>
+</div>
+<p><a href="{{ url_for('sales') }}">← Back to Sales History</a> · <a href="{{ url_for('pos') }}">New Sale</a></p>
+{% endblock %}

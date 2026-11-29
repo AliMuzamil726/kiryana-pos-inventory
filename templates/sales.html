@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Sales History{% endblock %}
+{% block content %}
+<h1>Sales History</h1>
+<p class="muted">All past bills, newest first. Click a bill to see its items.</p>
+{% if sales %}
+<table>
+  <tr><th>Bill No.</th><th>Date / Time</th><th>Subtotal (Rs)</th><th>Discount (Rs)</th><th>Total (Rs)</th><th>Cash (Rs)</th><th>Change (Rs)</th><th></th></tr>
+  {% for s in sales %}
+  <tr><td>{{ s.bill_no }}</td><td>{{ s.created_at }}</td><td>{{ "%.2f"|format(s.subtotal) }}</td><td>{{ "%.2f"|format(s.discount) }}</td><td>{{ "%.2f"|format(s.total) }}</td><td>{{ "%.2f"|format(s.cash_received) }}</td><td>{{ "%.2f"|format(s.change_amount) }}</td><td><a href="{{ url_for('bill_detail', sale_id=s.id) }}">View Bill</a></td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted">No sales yet. Make a sale from <a href="{{ url_for('pos') }}">POS Billing</a>.</p>
+{% endif %}
+{% endblock %}

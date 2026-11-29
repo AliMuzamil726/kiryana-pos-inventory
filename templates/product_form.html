@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit Product" if product else "Add Product" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit Product" if product else "Add Product" }}</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" class="form">
+  <label>Name <input type="text" name="name" required value="{{ product.name if product else '' }}"></label>
+  <label>Barcode <input type="text" name="barcode" required value="{{ product.barcode if product else '' }}"></label>
+  <label>Category <input type="text" name="category" value="{{ product.category if product else 'Grocery' }}"></label>
+  <label>Purchase Price (Rs) <input type="number" name="purchase_price" min="0" step="0.01" required value="{{ product.purchase_price if product else '' }}"></label>
+  <label>Sale Price (Rs) <input type="number" name="sale_price" min="0" step="0.01" required value="{{ product.sale_price if product else '' }}"></label>
+  <label>Stock Quantity <input type="number" name="stock_qty" min="0" step="1" required value="{{ product.stock_qty if product else '0' }}"></label>
+  <div><button type="submit">{{ "Save Changes" if product else "Add Product" }}</button>
+  <a class="button" href="{{ url_for('inventory') }}">Cancel</a></div>
+</form>
+{% endblock %}

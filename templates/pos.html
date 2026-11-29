@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}POS Billing{% endblock %}
+{% block content %}
+<h1>POS Billing</h1>
+<p class="muted">Search by product name or barcode, add items to the bill, then complete the sale. Stock is reduced automatically.</p>
+
+<form method="get" action="{{ url_for('pos') }}" class="search-row">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name or barcode, e.g. sugar or 1002" autofocus>
+  <button type="submit">Search</button>
+  {% if q %}<a class="button" href="{{ url_for('pos') }}">Clear</a>{% endif %}
+</form>
+<p id="pos-error" class="error" hidden></p>
+
+<div class="pos-grid">
+  <section>
+    <h2>Products</h2>
+    {% if products %}
+    <table>
+      <tr><th>Product</th><th>Barcode</th><th>Price (Rs)</th><th>Stock</th><th></th></tr>
+      {% for p in products %}
+      <tr class="{% if p.stock_qty <= 10 %}low{% endif %}">
+        <td>{{ p.name }}<br><span class="muted">{{ p.category }}</span></td>
+        <td>{{ p.barcode }}</td>
+        <td>{{ "%.2f"|format(p.sale_price) }}</td>
+        <td>{{ p.stock_qty }}</td>
+        <td><button type="button" onclick="addToCart({{ p.id }}, '{{ p.name|replace("'", "\\'") }}', {{ p.sale_price }}, {{ p.stock_qty }})" {% if p.stock_qty <= 0 %}disabled{% endif %}>Add</button></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="muted">No products match “{{ q }}”.</p>
+    {% endif %}
+  </section>
+
+  <section class="bill">
+    <h2>Current Bill</h2>
+    <table id="cart-table">
+      <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead>
+      <tbody id="cart-body"><tr><td colspan="5" class="muted">Bill is empty — add a product.</td></tr></tbody>
+    </table>
+    <div class="totals">
+      <label>Subtotal: <span id="subtotal">Rs 0.00</span></label>
+      <label>Discount (Rs): <input type="number" id="discount" min="0" step="0.01" value="0"></label>
+      <label><strong>Total: <span id="total">Rs 0.00</span></strong></label>
+      <label>Cash Received (Rs): <input type="number" id="cash" min="0" step="0.01" value="0"></label>
+      <label>Change: <span id="change">Rs 0.00</span></label>
+    </div>
+    <button type="button" id="complete-btn" onclick="completeSale()">Complete Sale</button>
+    <button type="button" class="secondary" onclick="clearCart()">Clear Bill</button>
+  </section>
+</div>
+
+<script>
+let cart = {}; // product_id -> {name, price, qty, stock}
+function fmt(n){ return "Rs " + n.toFixed(2); }
+function addToCart(id, name, price, stock){
+  if (cart[id]) {
+    if (cart[id].qty + 1 > stock) { showError("Not enough stock for " + name + " (only " + stock + " left)."); return; }
+    cart[id].qty += 1;
+  } else {
+    cart[id] = {name, price, qty: 1, stock};
+  }
+  renderCart();
+}
+function changeQty(id, delta){
+  if (!cart[id]) return;
+  cart[id].qty += delta;
+  if (cart[id].qty <= 0) delete cart[id];
+  if (cart[id] && cart[id].qty > cart[id].stock) cart[id].qty = cart[id].stock;
+  renderCart();
+}
+function removeItem(id){ delete cart[id]; renderCart(); }
+function clearCart(){ cart = {}; renderCart(); }
+function cartSubtotal(){ return Object.values(cart).reduce((s,i)=>s+i.price*i.qty,0); }
+function renderCart(){
+  const body = document.getElementById("cart-body");
+  const ids = Object.keys(cart);
+  if (!ids.length) {
+    body.innerHTML = '<tr><td colspan="5" class="muted">Bill is empty — add a product.</td></tr>';
+  } else {
+    body.innerHTML = ids.map(id => {
+      const i = cart[id];
+      return `<tr><td>${i.name}</td><td><button type="button" onclick="changeQty(${id},-1)">−</button> ${i.qty} <button type="button" onclick="changeQty(${id},1)">+</button></td><td>${fmt(i.price)}</td><td>${fmt(i.price*i.qty)}</td><td><button type="button" onclick="removeItem(${id})">✕</button></td></tr>`;
+    }).join("");
+  }
+  const subtotal = cartSubtotal();
+  const discount = parseFloat(document.getElementById("discount").value) || 0;
+  const total = Math.max(subtotal - discount, 0);
+  const cash = parseFloat(document.getElementById("cash").value) || 0;
+  document.getElementById("subtotal").textContent = fmt(subtotal);
+  document.getElementById("total").textContent = fmt(total);
+  document.getElementById("change").textContent = fmt(Math.max(cash - total, 0));
+}
+function showError(msg){
+  const el = document.getElementById("pos-error");
+  el.textContent = msg; el.hidden = false;
+}
+document.getElementById("discount").addEventListener("input", renderCart);
+document.getElementById("cash").addEventListener("input", renderCart);
+async function completeSale(){
+  const err = document.getElementById("pos-error"); err.hidden = true;
+  const ids = Object.keys(cart);
+  if (!ids.length) { showError("Bill is empty — add a product first."); return; }
+  const discount = parseFloat(document.getElementById("discount").value) || 0;
+  const cash = parseFloat(document.getElementById("cash").value) || 0;
+  const res = await fetch("/api/complete-sale", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({items: ids.map(id => ({product_id: parseInt(id), qty: cart[id].qty})), discount, cash_received: cash})
+  });
+  const data = await res.json();
+  if (!res.ok) { showError(data.error || "Could not complete the sale."); return; }
+  window.location.href = "/sales/" + data.sale_id;
+}
+</script>
+{% endblock %}
